@@ -74,9 +74,8 @@ EOF
 Description=Run setup-blocklist.service daily at 07:00
 
 [Timer]
-OnBootSec=30s
+OnActiveSec=30s
 OnCalendar=*-*-* 07:00:00
-Persistent=true
 
 [Install]
 WantedBy=timers.target
