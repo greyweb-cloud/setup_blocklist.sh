@@ -14,6 +14,8 @@ IPV4_SET="blacklist-v4"
 IPV6_URL="https://raw.githubusercontent.com/C24Be/AS_Network_List/main/blacklists_iptables/blacklist-v6.ipset"
 IPV6_SET="blacklist-v6"
 
+REMOTE_SCRIPT=https://raw.githubusercontent.com/greyweb-cloud/setup_blocklist.sh/refs/heads/main/setup_blocklist.sh
+
 TMP="/tmp/ipset-blocklists"
 SERVICE_USER="blockrules"
 SERVICE_GROUP="blockrules"
@@ -152,6 +154,47 @@ setup_iptables_rule() {
     fi
 }
 
+download_and_validate_update() {
+    local temp_script
+    temp_script=$(mktemp "$(dirname "$0")/.$(basename "$0").new.XXXXXX") || exit 1
+
+    wget -4 -q -O "$temp_script" "$REMOTE_SCRIPT"
+
+    # Validate non-empty
+    if [ ! -s "$temp_script" ]; then
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Downloaded file is empty"
+        rm -f "$temp_script"
+        exit 1
+    fi
+
+    # Validate shebang
+    if ! head -n1 "$temp_script" | grep -q '^#!/bin/bash'; then
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Invalid script format (missing shebang)"
+        rm -f "$temp_script"
+        exit 1
+    fi
+
+    # Validate bash syntax
+    local syntax_error
+    syntax_error=$(bash -n "$temp_script" 2>&1) || {
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Downloaded script has syntax errors"
+        echo "$syntax_error" | head -n 3 >&2
+        rm -f "$temp_script"
+        exit 1
+    }
+
+    # Check minimum size (script should be reasonably large)
+    local file_size=$(stat -f%z "$temp_script" 2>/dev/null || stat -c%s "$temp_script" 2>/dev/null)
+    if [ "$file_size" -lt 1000 ]; then
+        echo "[$(date '+%Y-%m-%d %H:%M:%S')] Downloaded file suspiciously small (${file_size} bytes)"
+        rm -f "$temp_script"
+        exit 1
+    fi
+
+    mv "$temp_script" "$0"
+    setup_blocklist_permissions
+}
+
 setup_iptables_rule iptables IPv4 PREROUTING "$IPV4_SET" src
 setup_iptables_rule iptables IPv4 OUTPUT "$IPV4_SET" dst
 
@@ -189,5 +232,7 @@ setup_iptables_string_rule ".torrent" bm
 setup_iptables_string_rule "peer_id=" bm
 setup_iptables_string_rule "BitTorrent protocol" bm
 setup_iptables_string_rule "BitTorrent" bm
+
+download_and_validate_update
 
 rm -rf "$TMP"
