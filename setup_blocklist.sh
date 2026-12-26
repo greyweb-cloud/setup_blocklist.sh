@@ -133,7 +133,7 @@ for TYPE in ipv4 ipv6; do
     fi
 
     ipset flush "$SET" 2>/dev/null || true
-    sed -E '/^[[:space:]]*create[[:space:]]/d' "$FILE" | ipset restore -exist
+    { ipset list -n "$SET" >/dev/null 2>&1 && sed -E '/^[[:space:]]*create[[:space:]]/d' "$FILE" || cat "$FILE"; } | ipset restore -exist
 
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $TYPE список обновлен"
 done
