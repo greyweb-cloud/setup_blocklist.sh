@@ -14,7 +14,7 @@ IPV4_SET="blacklist-v4"
 IPV6_URL="https://raw.githubusercontent.com/C24Be/AS_Network_List/main/blacklists_iptables/blacklist-v6.ipset"
 IPV6_SET="blacklist-v6"
 
-REMOTE_SCRIPT=https://raw.githubusercontent.com/greyweb-cloud/setup_blocklist.sh/refs/heads/main/setup_blocklist.sh
+REMOTE_SCRIPT="https://raw.githubusercontent.com/greyweb-cloud/setup_blocklist.sh/refs/heads/main/setup_blocklist.sh"
 
 TMP="/tmp/ipset-blocklists"
 SERVICE_USER="blockrules"
